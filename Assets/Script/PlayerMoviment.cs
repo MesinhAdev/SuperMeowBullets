@@ -12,7 +12,11 @@ public class PlayerMovement : MonoBehaviour
     public float dashSpeed = 12f;
     public float dashDuration = 0.25f;
     public float dashCooldown = 1f;
+    [Range(0.1f, 1f)]
     public float dashScale = 0.65f;
+
+    public float downscaleDuration = 0.03f;
+    public float recoveryDuration = 0.12f;
 
     [HideInInspector]
     public bool isInvulnerable = false;
@@ -107,18 +111,25 @@ public class PlayerMovement : MonoBehaviour
         isDashing = true;
         isInvulnerable = true;
 
-        // Define a direção do dash
         if (movement.magnitude > 0.1f)
         {
             dashDirection = movement;
         }
         else
         {
-            Vector3 mousePosition =
-                Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            if (Camera.main != null)
+            {
+                Vector3 mousePosition =
+                    Camera.main.ScreenToWorldPoint(Input.mousePosition);
 
-            dashDirection =
-                ((Vector2)mousePosition - (Vector2)transform.position).normalized;
+                dashDirection =
+                    ((Vector2)mousePosition -
+                    (Vector2)transform.position).normalized;
+            }
+            else
+            {
+                dashDirection = Vector2.right;
+            }
         }
 
         if (dashDirection == Vector2.zero)
@@ -126,19 +137,24 @@ public class PlayerMovement : MonoBehaviour
             dashDirection = Vector2.right;
         }
 
-        // Efeito de diminuir o personagem
-        Vector3 dashScaleVector = originalScale * dashScale;
+        // Mantém a largura e diminui somente a altura
+        Vector3 dashScaleVector = new Vector3(
+            originalScale.x,
+            originalScale.y * dashScale,
+            originalScale.z
+        );
 
+        // Downscale mais rápido
         float elapsed = 0f;
 
-        while (elapsed < 0.08f)
+        while (elapsed < downscaleDuration)
         {
             elapsed += Time.deltaTime;
 
             transform.localScale = Vector3.Lerp(
                 originalScale,
                 dashScaleVector,
-                elapsed / 0.08f
+                Mathf.Clamp01(elapsed / downscaleDuration)
             );
 
             yield return null;
@@ -146,23 +162,22 @@ public class PlayerMovement : MonoBehaviour
 
         transform.localScale = dashScaleVector;
 
-        // Duração da invencibilidade
         yield return new WaitForSeconds(dashDuration);
 
         isDashing = false;
         isInvulnerable = false;
 
-        // Retorna ao tamanho original suavemente
+        // Recuperação suave
         elapsed = 0f;
 
-        while (elapsed < 0.12f)
+        while (elapsed < recoveryDuration)
         {
             elapsed += Time.deltaTime;
 
             transform.localScale = Vector3.Lerp(
                 dashScaleVector,
                 originalScale,
-                elapsed / 0.12f
+                Mathf.Clamp01(elapsed / recoveryDuration)
             );
 
             yield return null;
@@ -170,7 +185,6 @@ public class PlayerMovement : MonoBehaviour
 
         transform.localScale = originalScale;
 
-        // Cooldown
         yield return new WaitForSeconds(dashCooldown);
 
         canDash = true;
@@ -178,12 +192,14 @@ public class PlayerMovement : MonoBehaviour
 
     void FlipSpriteToCursor()
     {
-        if (Camera.main == null || spriteRenderer == null) return;
+        if (Camera.main == null || spriteRenderer == null)
+            return;
 
         Vector3 mousePosition =
             Camera.main.ScreenToWorldPoint(Input.mousePosition);
 
-        spriteRenderer.flipX = mousePosition.x < transform.position.x;
+        spriteRenderer.flipX =
+            mousePosition.x < transform.position.x;
     }
 
     void ApplyStretchEffect()
