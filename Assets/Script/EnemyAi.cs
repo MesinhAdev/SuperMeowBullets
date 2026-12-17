@@ -1,84 +1,102 @@
+
 using UnityEngine;
 
 public class EnemyAI : MonoBehaviour
 {
-    public Transform player;  // Referência ao jogador
-    public float moveSpeed = 2f;  // Velocidade de movimentação
-    public float attackRange = 5f; // Distância para iniciar o ataque
-    public float attackCooldown = 1.5f; // Tempo entre os ataques
-    public int health = 30; // Vida do inimigo
-    public int damage = 10; // Dano causado pelo inimigo
-    public GameObject bloodAndGutsPrefab;  // Prefab dos restos de sangue e vísceras
+    public Transform player;
+    public float moveSpeed = 2f;
+    public float attackRange = 5f;
+    public float attackCooldown = 1.5f;
+    public int health = 30;
+    public int damage = 10;
+
+    public GameObject bloodAndGutsPrefab;
 
     private Rigidbody2D rb;
-    private float nextAttackTime = 1f;
+    private bool isDead;
 
-    void Start()
+    private void Start()
     {
         rb = GetComponent<Rigidbody2D>();
-        rb.freezeRotation = true;  // Desativa a rotação do rigidbody
+
+        if (rb != null)
+            rb.freezeRotation = true;
     }
 
-    void Update()
+    private void Update()
     {
-        // Verifica a distância entre o inimigo e o jogador
-        float distanceToPlayer = Vector2.Distance(transform.position, player.position);
+        if (isDead || player == null) return;
 
-        // Se o player está perto, o inimigo se move em direção ao jogador
+        float distanceToPlayer =
+            Vector2.Distance(transform.position, player.position);
+
         if (distanceToPlayer <= attackRange)
-        {
             MoveTowardsPlayer();
-        }
+        else if (rb != null)
+            rb.velocity = Vector2.zero;
     }
 
-    // Função para mover o inimigo em direção ao jogador
-    void MoveTowardsPlayer()
+    private void MoveTowardsPlayer()
     {
-        Vector2 direction = (player.position - transform.position).normalized;  // Direção do jogador
-        rb.velocity = direction * moveSpeed;  // Movimento
+        if (rb == null || player == null) return;
 
-        // Flip do sprite com base na direção do movimento
-        if (direction.x > 0)
-        {
-            Flip(true);  // Vira o sprite para a direita
-        }
-        else if (direction.x < 0)
-        {
-            Flip(false);  // Vira o sprite para a esquerda
-        }
+        Vector2 direction =
+            ((Vector2)player.position - (Vector2)transform.position).normalized;
+
+        rb.velocity = direction * moveSpeed;
+
+        if (direction.x > 0) Flip(true);
+        else if (direction.x < 0) Flip(false);
     }
 
-    // Função que faz o flip do inimigo
-    void Flip(bool facingRight)
+    private void Flip(bool facingRight)
     {
         Vector3 localScale = transform.localScale;
-        if ((facingRight && localScale.x < 0) || (!facingRight && localScale.x > 0))
+
+        if ((facingRight && localScale.x < 0) ||
+            (!facingRight && localScale.x > 0))
         {
             localScale.x *= -1;
             transform.localScale = localScale;
         }
     }
 
-    // Método que recebe dano
     public void TakeDamage(int damageAmount)
     {
-        health -= damageAmount;  // Subtrai o dano da vida do inimigo
+        if (isDead) return;
+
+        health -= damageAmount;
+
         Debug.Log($"Inimigo recebeu {damageAmount} de dano! Vida restante: {health}");
 
         if (health <= 0)
-        {
-            Die();  // Se a vida for menor ou igual a 0, o inimigo morre
-        }
+            Die();
     }
 
-    // Função para destruir o inimigo quando ele morrer
-    void Die()
+    private void Die()
     {
+        if (isDead) return;
+
+        isDead = true;
+
         Debug.Log("O inimigo morreu!");
-        if (bloodAndGutsPrefab != null)
+
+        EnemyCorpseSpawner corpseSpawner =
+            GetComponent<EnemyCorpseSpawner>();
+
+        if (corpseSpawner != null)
         {
-            Instantiate(bloodAndGutsPrefab, transform.position, Quaternion.identity);  // Instancia o efeito de sangue
+            corpseSpawner.SpawnCorpses(bloodAndGutsPrefab);
         }
-        Destroy(gameObject);  // Destroi o objeto inimigo
+        else if (bloodAndGutsPrefab != null)
+        {
+            Instantiate(
+                bloodAndGutsPrefab,
+                transform.position,
+                Quaternion.identity
+            );
+        }
+
+        Destroy(gameObject);
     }
 }

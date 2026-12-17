@@ -691,8 +691,8 @@ BoxCollider2D:
   m_Offset: {x: -0.012925744, y: -0.09715122}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.4, y: 0.5}
-    oldSize: {x: 1, y: 1}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 0.59375, y: 0.90625}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -1490,7 +1490,7 @@ PrefabInstance:
     - target: {fileID: 1886095923630164165, guid: 6b9eb947078bb774f9d2cc18756a8451, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 1039918396698143761, guid: 52c6102e395b4904c92d46baf1f70626, type: 3}
+      objectReference: {fileID: -2608750776561796804, guid: 1627eac63e4a5544d8b85ebc29f8695c, type: 3}
     - target: {fileID: 1886095923630164165, guid: 6b9eb947078bb774f9d2cc18756a8451, type: 3}
       propertyPath: m_SortingOrder
       value: 1
